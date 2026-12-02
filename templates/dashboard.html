@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head animate">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">Overview for {{ month|month_label }}</p>
+  </div>
+  <a class="btn" href="{{ url_for('add_expense') }}">+ Add expense</a>
+</div>
+
+<div class="grid grid-3 mb">
+  <div class="card stat income animate delay-1">
+    <div class="icon">⬇</div>
+    <div class="label">Income this month</div>
+    <div class="value pos">{{ income|inr }}</div>
+  </div>
+  <div class="card stat expense animate delay-2">
+    <div class="icon">⬆</div>
+    <div class="label">Expenses this month</div>
+    <div class="value neg">{{ expense|inr }}</div>
+  </div>
+  <div class="card stat balance animate delay-3">
+    <div class="icon">⚖</div>
+    <div class="label">Balance</div>
+    <div class="value {{ 'pos' if balance >= 0 else 'neg' }}">{{ balance|inr }}</div>
+  </div>
+</div>
+
+<div class="grid grid-2 mb">
+  <div class="card animate delay-2">
+    <div class="page-head" style="margin-bottom:.8rem">
+      <h2>Last 6 months</h2>
+      <div class="legend"><span><i style="background:#2ecc71"></i>Income</span><span><i style="background:#ff5c6c"></i>Expense</span></div>
+    </div>
+    {% if max_trend > 0 %}
+      <div class="vchart">
+        {% for t in trend %}
+          <div class="vgroup">
+            <div class="vbars">
+              <div class="vbar inc" data-height="{{ (t.income / max_trend * 100)|round(1) }}" data-tip="Income {{ t.income|inr }}"></div>
+              <div class="vbar exp" data-height="{{ (t.expense / max_trend * 100)|round(1) }}" data-tip="Expense {{ t.expense|inr }}"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="vlabels">
+        {% for t in trend %}<span>{{ t.month|month_label }}</span>{% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">No transactions in the last 6 months yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card animate delay-3">
+    <h2>Spending by category</h2>
+    <p class="muted small">{{ month|month_label }}</p>
+    {% for c in by_category %}
+      <div class="hbar">
+        <span><span class="dot" style="background:{{ c.color }}"></span> {{ c.category }}</span>
+        <div class="track"><div class="fill" style="background:{{ c.color }}" data-width="{{ (c.total / max_cat * 100)|round(1) }}"></div></div>
+        <span class="amt">{{ c.total|inr }}</span>
+      </div>
+    {% else %}
+      <p class="empty">No expenses recorded this month.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card animate delay-4">
+    <div class="page-head" style="margin-bottom:.8rem">
+      <h2>Budgets this month</h2>
+      <a class="small" href="{{ url_for('categories') }}">Manage →</a>
+    </div>
+    {% for b in budgets %}
+      {% set pct = b.percent_used %}
+      <div class="budget">
+        <div class="budget-head">
+          <span><span class="dot" style="background:{{ b.category_color }}"></span> {{ b.category }}</span>
+          <span class="muted">{{ b.spent|inr }} / {{ b.monthly_limit|inr }} · <b class="{{ 'neg' if pct >= 100 else '' }}">{{ pct }}%</b></span>
+        </div>
+        <div class="progress {{ 'green' if pct < 75 else ('amber' if pct < 100 else 'red') }}">
+          <span data-width="{{ [pct, 100]|min }}"></span>
+        </div>
+      </div>
+    {% else %}
+      <p class="empty">No budgets set yet. <a href="{{ url_for('categories') }}">Set one</a>.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card animate delay-5">
+    <div class="page-head" style="margin-bottom:.4rem">
+      <h2>Recent transactions</h2>
+      <a class="small" href="{{ url_for('expenses') }}">View all →</a>
+    </div>
+    {% for t in recent %}
+      <div class="tx">
+        <div class="tx-icon" style="background:{{ t.color }}22;color:{{ t.color }}">{{ t.category[0] }}</div>
+        <div class="tx-main">
+          <div class="t">{{ t.note or t.category }}</div>
+          <div class="muted small">{{ t.category }} · {{ t.tdate|nice_date }}</div>
+        </div>
+        <div class="tx-amt {{ 'pos' if t.kind == 'income' else 'neg' }}">{{ '+' if t.kind == 'income' else '−' }}{{ t.amount|inr }}</div>
+      </div>
+    {% else %}
+      <p class="empty">No transactions yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
