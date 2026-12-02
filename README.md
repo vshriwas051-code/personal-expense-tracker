@@ -167,7 +167,7 @@ Then open **http://127.0.0.1:5000** and log in with the demo account:
 - **Email:** `demo@example.com`
 - **Password:** `demo123`
 
-`seed.py` creates about 3 months of realistic Indian student data (canteen, Swiggy, metro, PG rent, pocket money, internship stipend…) plus budgets. You can run it again at any time: it deletes and recreates the demo user, so nothing is duplicated.
+`seed.py` creates 6 months of realistic Indian student data (canteen, Swiggy, metro, PG rent, pocket money, internship stipend…) plus budgets. You can run it again at any time: it deletes and recreates the demo user, so nothing is duplicated.
 
 ### Run the tests
 
@@ -211,7 +211,7 @@ personal-expense-tracker/
 ├── app.py              # Flask routes (all SQL is written by hand)
 ├── db.py               # SQLite connection + schema initialisation
 ├── schema.sql          # Tables, indexes, views, triggers
-├── seed.py             # Demo user + 3 months of data
+├── seed.py             # Demo user + 6 months of data
 ├── queries.sql         # 15 sample DBMS queries for the viva
 ├── templates/          # Jinja2 pages
 ├── static/style.css    # Navy theme, CSS charts, animations

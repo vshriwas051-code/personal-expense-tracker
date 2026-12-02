@@ -1,4 +1,4 @@
-"""Seed the database with a demo user and ~3 months of realistic data.
+"""Seed the database with a demo user and 6 months of realistic data (the current month + 5 before it).
 
     python seed.py
 
@@ -129,8 +129,8 @@ def seed(db_path=None):
                 expenses.append((uid, cats[(cat, "expense")], methods[method],
                                  round(amount, 2), desc, d.isoformat()))
 
-        # --- 3. Generate 3 full past months + the current month up to today ---
-        for months_ago in range(3, -1, -1):
+        # --- 3. Generate 5 full past months + the current month up to today ---
+        for months_ago in range(5, -1, -1):
             y, m = month_start(today, months_ago)
             days = calendar.monthrange(y, m)[1]
 

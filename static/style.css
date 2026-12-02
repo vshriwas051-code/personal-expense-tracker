@@ -263,7 +263,7 @@ tfoot td { font-weight: 700; background: #121219; border-top: 1px solid var(--bo
 .empty { text-align: center; color: var(--muted); padding: 2rem 1rem; }
 
 /* ---------- Flash messages ---------- */
-.flashes { position: fixed; top: 1.2rem; right: 1.2rem; z-index: 100; display: flex; flex-direction: column; gap: .6rem; max-width: 420px; }
+.flashes { position: fixed; top: 90px; right: 1.2rem; z-index: 100; display: flex; flex-direction: column; gap: .6rem; max-width: 420px; }
 .flash {
   padding: .8rem 1rem .8rem 1.1rem; border-radius: 12px; box-shadow: var(--lift);
   display: flex; gap: .8rem; align-items: flex-start;

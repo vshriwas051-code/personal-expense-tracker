@@ -193,7 +193,7 @@
       var dismiss = function () { f.classList.add("hide"); setTimeout(function () { f.remove(); }, 350); };
       var btn = f.querySelector(".close");
       if (btn) btn.addEventListener("click", dismiss);
-      setTimeout(dismiss, 5000 + i * 600);
+      setTimeout(dismiss, 3000 + i * 300);
     });
 
     // Animate bars from 0 to their target size
