@@ -616,7 +616,7 @@ def check_readonly_sql(sql):
     if not cleaned:
         return "Please enter a query."
     if ";" in cleaned:
-        return "Only one statement can be run at a time."
+        return "Multiple statements are not allowed — run one statement at a time."
     first = cleaned.split(None, 1)[0].upper()
     if first not in ("SELECT", "WITH", "PRAGMA"):
         return (f"'{first}' statements are not allowed. The console is read-only: "
