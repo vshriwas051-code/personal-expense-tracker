@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% set editing = expense is not none %}
-{% block title %}{{ 'Edit' if editing else 'Add' }} expense{% endblock %}
+{% block title %}{{ 'Edit' if expense else 'Add' }} expense{% endblock %}
 {% block content %}
+{% set editing = expense is not none %}
 {% macro val(field, col) -%}
   {%- if form.get(field) is not none -%}{{ form.get(field) }}
   {%- elif editing -%}{{ expense[col] if expense[col] is not none else '' }}

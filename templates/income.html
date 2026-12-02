@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Income{% endblock %}
+{% block content %}
+<div class="page-head animate">
+  <div>
+    <h1>Income</h1>
+    <p class="muted">{{ rows|length }} record{{ '' if rows|length == 1 else 's' }} · total <b class="pos">{{ total|inr }}</b></p>
+  </div>
+</div>
+
+<div class="grid grid-1-2">
+  <div class="card static animate delay-1" style="align-self:start">
+    <h2>Add income</h2>
+    <form method="post">
+      <div class="form-row">
+        <label for="amount">Amount (₹)</label>
+        <input id="amount" name="amount" type="number" step="0.01" min="0.01" required placeholder="0.00"
+               value="{{ form.amount or '' }}">
+      </div>
+      <div class="form-row">
+        <label for="date">Date</label>
+        <input id="date" name="date" type="date" required value="{{ form.date or today }}">
+      </div>
+      <div class="form-row">
+        <label for="category_id">Category</label>
+        <select id="category_id" name="category_id" required>
+          {% for c in categories %}
+            <option value="{{ c.category_id }}" {{ 'selected' if form.category_id == c.category_id|string }}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="source">Source / note</label>
+        <input id="source" name="source" maxlength="200" placeholder="e.g. Monthly pocket money" value="{{ form.source or '' }}">
+      </div>
+      <button class="btn block" type="submit">Add income</button>
+    </form>
+  </div>
+
+  <div class="card static animate delay-2">
+    <h2>Income history</h2>
+    {% if rows %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Category</th><th>Source</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td>{{ r.income_date|nice_date }}</td>
+            <td><span class="badge"><span class="dot" style="background:{{ r.color }}"></span>{{ r.category }}</span></td>
+            <td>{{ r.source or '—' }}</td>
+            <td class="num pos">{{ r.amount|inr }}</td>
+            <td class="actions">
+              <form class="inline-form" method="post" action="{{ url_for('delete_income', income_id=r.income_id) }}"
+                    data-confirm="Delete this income of {{ r.amount|inr }}?">
+                <button class="btn danger sm" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="3">Total</td><td class="num">{{ total|inr }}</td><td></td></tr></tfoot>
+      </table>
+    </div>
+    {% else %}
+      <p class="empty">No income recorded yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
