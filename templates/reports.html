@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head animate">
+  <div>
+    <h1>Reports</h1>
+    <p class="muted">Monthly summary (from view <code>v_monthly_summary</code>) and category breakdown.</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('export_csv') }}">⬇ Export all expenses (CSV)</a>
+</div>
+
+<div class="card static mb animate delay-1">
+  <h2>Monthly summary</h2>
+  {% if summary %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Expense</th><th class="num">Savings</th><th class="num">Savings rate</th><th></th></tr></thead>
+      <tbody>
+        {% for s in summary %}
+        <tr>
+          <td>{{ s.month|month_label }}</td>
+          <td class="num pos">{{ s.total_income|inr }}</td>
+          <td class="num neg">{{ s.total_expense|inr }}</td>
+          <td class="num {{ 'pos' if s.savings >= 0 else 'neg' }}">{{ s.savings|inr }}</td>
+          <td class="num muted">{% if s.total_income %}{{ (s.savings / s.total_income * 100)|round(1) }}%{% else %}—{% endif %}</td>
+          <td class="actions"><a class="small" href="{{ url_for('reports', month=s.month) }}">Details →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No data yet.</p>
+  {% endif %}
+</div>
+
+<div class="card static animate delay-2">
+  <div class="page-head" style="margin-bottom:1rem">
+    <h2>Category-wise totals — {{ month|month_label }}</h2>
+    <form method="get" class="filters" style="flex-wrap:nowrap">
+      <div><input type="month" name="month" value="{{ month }}" aria-label="Month"></div>
+      <div class="actions">
+        <button class="btn sm" type="submit">Show</button>
+        <a class="btn secondary sm" href="{{ url_for('export_csv', month=month) }}">⬇ CSV</a>
+      </div>
+    </form>
+  </div>
+
+  {% if cat_totals %}
+  <div class="grid grid-2-1">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Category</th><th class="num">Count</th><th class="num">Average</th><th class="num">Largest</th><th class="num">Total</th><th class="num">Share</th></tr></thead>
+        <tbody>
+          {% for c in cat_totals %}
+          <tr>
+            <td><span class="badge"><span class="dot" style="background:{{ c.color }}"></span>{{ c.category }}</span></td>
+            <td class="num">{{ c.tx_count }}</td>
+            <td class="num muted">{{ c.average|inr }}</td>
+            <td class="num muted">{{ c.largest|inr }}</td>
+            <td class="num">{{ c.total|inr }}</td>
+            <td class="num">{{ (c.total / month_total * 100)|round(1) }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><td>Total</td><td class="num">{{ cat_totals|sum(attribute='tx_count') }}</td><td></td><td></td><td class="num">{{ month_total|inr }}</td><td class="num">100%</td></tr></tfoot>
+      </table>
+    </div>
+    <div>
+      <h3>Share of spending</h3>
+      {% for c in cat_totals %}
+        <div class="hbar" style="grid-template-columns:100px 1fr 50px">
+          <span class="small">{{ c.category }}</span>
+          <div class="track"><div class="fill" style="background:{{ c.color }}" data-width="{{ (c.total / month_total * 100)|round(1) }}"></div></div>
+          <span class="amt small">{{ (c.total / month_total * 100)|round(0)|int }}%</span>
+        </div>
+      {% endfor %}
+      <h3 style="margin-top:1.4rem">By payment method</h3>
+      {% for m in method_totals %}
+        <div class="budget-head"><span>{{ m.payment_method }} <span class="muted small">({{ m.tx_count }})</span></span><span>{{ m.total|inr }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+    <p class="empty">No expenses in {{ month|month_label }}.</p>
+  {% endif %}
+</div>
+{% endblock %}
