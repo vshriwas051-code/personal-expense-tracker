@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Expense Tracker{% endblock %} · Expense Tracker</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+  <title>{% block title %}Expense Tracker{% endblock %} · SpendWise</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23c026d3'/></svg>">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-      <div class="flashes">
+      <div class="flashes" role="status">
         {% for category, message in messages %}
           <div class="flash {{ category if category in ('success', 'error') else 'success' }}">
             <span>{{ '✓' if category == 'success' else '⚠' }}</span>
@@ -24,27 +24,43 @@
 
   {% if current_user_name %}
     {% set ep = request.endpoint or '' %}
-    <div class="layout">
-      <aside class="sidebar">
-        <div class="brand"><div class="brand-logo">₹</div> Expense Tracker</div>
-        <nav class="nav">
-          <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}"><span class="ico">📊</span> Dashboard</a>
-          <a href="{{ url_for('expenses') }}" class="{{ 'active' if 'expense' in ep }}"><span class="ico">💸</span> Expenses</a>
-          <a href="{{ url_for('income') }}" class="{{ 'active' if 'income' in ep }}"><span class="ico">💰</span> Income</a>
-          <a href="{{ url_for('categories') }}" class="{{ 'active' if 'categor' in ep or 'budget' in ep }}"><span class="ico">🏷️</span> Categories &amp; Budgets</a>
-          <a href="{{ url_for('reports') }}" class="{{ 'active' if 'report' in ep or ep == 'export_csv' }}"><span class="ico">📈</span> Reports</a>
-          <a href="{{ url_for('database') }}" class="{{ 'active' if 'database' in ep }}"><span class="ico">🗄️</span> Database Explorer</a>
+    <div class="app-frame">
+      <header class="topbar">
+        <a class="logo" href="{{ url_for('dashboard') }}">SpendWise<span class="logo-dot"></span></a>
+
+        <nav class="topnav" aria-label="Main">
+          <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">Dashboard</a>
+          <a href="{{ url_for('expenses') }}" class="{{ 'active' if 'expense' in ep }}">Expenses</a>
+          <a href="{{ url_for('income') }}" class="{{ 'active' if 'income' in ep }}">Income</a>
+          <a href="{{ url_for('categories') }}" class="{{ 'active' if 'categor' in ep or 'budget' in ep }}">Budgets</a>
+          <a href="{{ url_for('reports') }}" class="{{ 'active' if 'report' in ep or ep == 'export_csv' }}">Reports</a>
+          <a href="{{ url_for('database') }}" class="{{ 'active' if 'database' in ep }}">Database</a>
         </nav>
-        <div class="sidebar-footer">
-          <div class="user-chip">
-            <div class="avatar">{{ current_user_name[0]|upper }}</div>
-            <div><div>{{ current_user_name }}</div><div class="muted small">Logged in</div></div>
-          </div>
-          <a class="btn secondary block sm" href="{{ url_for('logout') }}">Log out</a>
+
+        <div class="top-right">
+          <a class="icon-btn" href="{{ url_for('categories') }}"
+             title="{% if budget_alerts %}Budget alerts: {% for a in budget_alerts %}{{ a.category }} {{ a.percent_used }}%{{ ', ' if not loop.last }}{% endfor %}{% else %}No budget alerts{% endif %}"
+             aria-label="Budget alerts">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            {% if budget_alerts %}<span class="badge-count">{{ budget_alerts|length }}</span>{% endif %}
+          </a>
+          <details class="user-menu">
+            <summary>
+              <span class="avatar">{{ current_user_name[0]|upper }}</span>
+              <span class="user-meta"><span class="n">{{ current_user_name }}</span><br><span class="e">{{ current_user_email or '' }}</span></span>
+            </summary>
+            <div class="menu">
+              <a href="{{ url_for('dashboard') }}">Dashboard</a>
+              <a href="{{ url_for('database') }}">Database Explorer</a>
+              <a href="{{ url_for('logout') }}">Log out</a>
+            </div>
+          </details>
         </div>
-      </aside>
+      </header>
+
       <main class="main">
-        <button class="btn secondary sm menu-toggle mb" type="button">☰ Menu</button>
         {% block content %}{% endblock %}
       </main>
     </div>

@@ -54,7 +54,7 @@
         <tbody>
           {% for c in cat_totals %}
           <tr>
-            <td><span class="badge"><span class="dot" style="background:{{ c.color }}"></span>{{ c.category }}</span></td>
+            <td><span class="badge" style="--c:{{ c.color }}"><span class="dot" style="background:{{ c.color }}"></span>{{ c.category }}</span></td>
             <td class="num">{{ c.tx_count }}</td>
             <td class="num muted">{{ c.average|inr }}</td>
             <td class="num muted">{{ c.largest|inr }}</td>

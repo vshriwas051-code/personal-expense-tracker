@@ -1,75 +1,166 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
+{% set icons = {'Food': '🍔', 'Transport': '🚕', 'Shopping': '🛍️', 'Bills': '🧾', 'Entertainment': '🎬',
+                'Health': '💊', 'Education': '📚', 'Other': '📌', 'Salary': '💼', 'Pocket Money': '👛',
+                'Freelance': '💻'} %}
+
 <div class="page-head animate">
   <div>
-    <h1>Dashboard</h1>
-    <p class="muted">Overview for {{ month|month_label }}</p>
-  </div>
-  <a class="btn" href="{{ url_for('add_expense') }}">+ Add expense</a>
-</div>
-
-<div class="grid grid-3 mb">
-  <div class="card stat income animate delay-1">
-    <div class="icon">⬇</div>
-    <div class="label">Income this month</div>
-    <div class="value pos">{{ income|inr }}</div>
-  </div>
-  <div class="card stat expense animate delay-2">
-    <div class="icon">⬆</div>
-    <div class="label">Expenses this month</div>
-    <div class="value neg">{{ expense|inr }}</div>
-  </div>
-  <div class="card stat balance animate delay-3">
-    <div class="icon">⚖</div>
-    <div class="label">Balance</div>
-    <div class="value {{ 'pos' if balance >= 0 else 'neg' }}">{{ balance|inr }}</div>
+    <h1>Hello, {{ current_user_name.split(' ')[0] }} 👋</h1>
+    <p class="muted">Here's your money for {{ month|month_label }}.</p>
   </div>
 </div>
 
-<div class="grid grid-2 mb">
-  <div class="card animate delay-2">
-    <div class="page-head" style="margin-bottom:.8rem">
-      <h2>Last 6 months</h2>
-      <div class="legend"><span><i style="background:#2ecc71"></i>Income</span><span><i style="background:#ff5c6c"></i>Expense</span></div>
+<div class="dash">
+
+  <!-- ============ Expenses overview ============ -->
+  <section class="card area-overview">
+    <div class="card-head">
+      <h2>Expenses Overview</h2>
+      <div style="display:flex;gap:.5rem">
+        <a class="btn outline sm" href="{{ url_for('add_expense') }}">+ Add Expense</a>
+        <a class="btn outline sm" href="{{ url_for('categories') }}#set-budget">Set Budget</a>
+      </div>
     </div>
-    {% if max_trend > 0 %}
-      <div class="vchart">
-        {% for t in trend %}
-          <div class="vgroup">
-            <div class="vbars">
-              <div class="vbar inc" data-height="{{ (t.income / max_trend * 100)|round(1) }}" data-tip="Income {{ t.income|inr }}"></div>
-              <div class="vbar exp" data-height="{{ (t.expense / max_trend * 100)|round(1) }}" data-tip="Expense {{ t.expense|inr }}"></div>
+    <div class="tiles">
+      <div class="tile">
+        <div class="ico">↗</div>
+        <div class="t-label">This Month Spent</div>
+        <div class="t-value">{{ expense|inr }}</div>
+        <div class="t-sub">{{ month|month_label }}</div>
+      </div>
+      <div class="tile">
+        <div class="ico">↙</div>
+        <div class="t-label">Total Income</div>
+        <div class="t-value">{{ income|inr }}</div>
+        <div class="t-sub">Income this month</div>
+      </div>
+      <div class="tile dark">
+        <div class="ico">⚖</div>
+        <div class="t-label">Balance</div>
+        <div class="t-value {{ 'pos' if balance >= 0 else 'neg' }}">{{ balance|inr }}</div>
+        <div class="t-sub">{{ 'Saved so far' if balance >= 0 else 'Overspent' }} this month</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Budget donut ============ -->
+  <section class="card area-donut">
+    <div class="card-head">
+      <h2>Budget Used</h2>
+      <a class="small" href="{{ url_for('categories') }}">Manage →</a>
+    </div>
+    {% if donut.total > 0 %}
+      {% set used_pct = [donut.pct, 100]|min %}
+      <div class="donut-wrap">
+        <svg class="donut" viewBox="0 0 180 180" aria-label="Budget used {{ donut.pct }} percent">
+          <circle class="track" cx="90" cy="90" r="70" pathLength="100"></circle>
+          <circle class="seg {{ 'over' if donut.over > 0 else 'used' }}" cx="90" cy="90" r="70" pathLength="100"
+                  data-len="{{ used_pct - (0.8 if 0 < used_pct < 100 else 0) }}" data-start="0"></circle>
+          {% if used_pct < 100 %}
+          <circle class="seg left" cx="90" cy="90" r="70" pathLength="100"
+                  data-len="{{ 100 - used_pct - (0.8 if used_pct > 0 else 0) }}" data-start="{{ used_pct }}"></circle>
+          {% endif %}
+        </svg>
+        <div class="donut-center">
+          <div class="big {{ 'neg' if donut.over > 0 }}">{{ donut.pct|round|int }}%</div>
+          <div class="lbl">of {{ donut.total|inr }}</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:{{ '#f43f5e' if donut.over > 0 else '#1d6cf2' }}"></i>Used <b>{{ donut.used|inr }}</b></span>
+        {% if donut.over > 0 %}
+          <span><i style="background:#f43f5e"></i>Over by <b>{{ donut.over|inr }}</b></span>
+        {% else %}
+          <span><i style="background:#f59e0b"></i>Left <b>{{ donut.remaining|inr }}</b></span>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="empty">No budgets set yet.<br><a href="{{ url_for('categories') }}#set-budget">Set your first budget →</a></p>
+    {% endif %}
+  </section>
+
+  <!-- ============ Right column: calendar + recent ============ -->
+  <aside class="area-side">
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ cal.label }}</h2>
+        <span class="legend"><span><i style="background:#1d6cf2"></i>Spent</span></span>
+      </div>
+      <table class="cal">
+        <thead><tr>{% for d in ['Mo','Tu','We','Th','Fr','Sa','Su'] %}<th>{{ d }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for week in cal.weeks %}
+          <tr>
+            {% for day in week %}
+              <td>
+                {% if day %}
+                  {% set info = cal.days.get(day) %}
+                  <span class="day{{ ' has' if info }}{{ ' today' if day == cal.today }}{{ ' future' if day > cal.today }}"
+                        {% if info %}title="{{ info.n }} expense{{ 's' if info.n != 1 }} · {{ info.total|inr }}"{% endif %}>{{ day }}</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Recent</h2>
+        <a class="small" href="{{ url_for('expenses') }}">View all →</a>
+      </div>
+      <div class="tx-list">
+        {% for t in recent %}
+          <div class="tx">
+            <div class="tx-icon" style="background:{{ t.color }}26">{{ icons.get(t.category, '💳') }}</div>
+            <div class="tx-main">
+              <div class="t">{{ t.note or t.category }}</div>
+              <div class="s">{{ t.category }} · {{ t.tdate|nice_date }}</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt {{ 'pos' if t.kind == 'income' }}">{{ '+' if t.kind == 'income' else '−' }}{{ t.amount|inr }}</div>
+              <a class="tx-pill" href="{{ url_for('income') if t.kind == 'income' else url_for('expenses') }}">{{ t.kind|capitalize }}</a>
             </div>
           </div>
+        {% else %}
+          <p class="empty">No transactions yet.</p>
         {% endfor %}
       </div>
-      <div class="vlabels">
-        {% for t in trend %}<span>{{ t.month|month_label }}</span>{% endfor %}
-      </div>
-    {% else %}
-      <p class="empty">No transactions in the last 6 months yet.</p>
-    {% endif %}
-  </div>
+    </section>
+  </aside>
 
-  <div class="card animate delay-3">
-    <h2>Spending by category</h2>
-    <p class="muted small">{{ month|month_label }}</p>
-    {% for c in by_category %}
-      <div class="hbar">
-        <span><span class="dot" style="background:{{ c.color }}"></span> {{ c.category }}</span>
-        <div class="track"><div class="fill" style="background:{{ c.color }}" data-width="{{ (c.total / max_cat * 100)|round(1) }}"></div></div>
-        <span class="amt">{{ c.total|inr }}</span>
+  <!-- ============ Line chart ============ -->
+  <section class="card area-chart">
+    <div class="card-head" style="align-items:flex-start">
+      <div>
+        <div class="muted small" id="chart-title">Last 6 months spending</div>
+        <div class="chart-total" id="chart-total">₹0.00</div>
       </div>
-    {% else %}
-      <p class="empty">No expenses recorded this month.</p>
-    {% endfor %}
-  </div>
-</div>
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+        <div class="legend">
+          <span><i style="background:linear-gradient(135deg,#c026d3,#a855f7)"></i>Expense</span>
+          <span><i style="background:#6b7280"></i>Income</span>
+        </div>
+        <div class="toggle" role="group" aria-label="Range">
+          <button type="button" data-range="W">W</button>
+          <button type="button" data-range="M" class="active">M</button>
+          <button type="button" data-range="Y">Y</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-box" id="trend-chart">
+      <div class="chart-tip" id="chart-tip"></div>
+    </div>
+    <script type="application/json" id="chart-data">{{ chart|tojson }}</script>
+  </section>
 
-<div class="grid grid-2">
-  <div class="card animate delay-4">
-    <div class="page-head" style="margin-bottom:.8rem">
+  <!-- ============ Budgets per category ============ -->
+  <section class="card area-budgets">
+    <div class="card-head">
       <h2>Budgets this month</h2>
       <a class="small" href="{{ url_for('categories') }}">Manage →</a>
     </div>
@@ -77,35 +168,33 @@
       {% set pct = b.percent_used %}
       <div class="budget">
         <div class="budget-head">
-          <span><span class="dot" style="background:{{ b.category_color }}"></span> {{ b.category }}</span>
-          <span class="muted">{{ b.spent|inr }} / {{ b.monthly_limit|inr }} · <b class="{{ 'neg' if pct >= 100 else '' }}">{{ pct }}%</b></span>
+          <span>{{ icons.get(b.category, '•') }} {{ b.category }}</span>
+          <span class="muted">{{ b.spent|inr }} / {{ b.monthly_limit|inr }} · <b class="{{ 'neg' if pct >= 100 }}">{{ pct }}%</b></span>
         </div>
         <div class="progress {{ 'green' if pct < 75 else ('amber' if pct < 100 else 'red') }}">
           <span data-width="{{ [pct, 100]|min }}"></span>
         </div>
       </div>
     {% else %}
-      <p class="empty">No budgets set yet. <a href="{{ url_for('categories') }}">Set one</a>.</p>
+      <p class="empty">No budgets set yet.</p>
     {% endfor %}
-  </div>
+  </section>
 
-  <div class="card animate delay-5">
-    <div class="page-head" style="margin-bottom:.4rem">
-      <h2>Recent transactions</h2>
-      <a class="small" href="{{ url_for('expenses') }}">View all →</a>
+  <!-- ============ Spending by category ============ -->
+  <section class="card area-cats">
+    <div class="card-head">
+      <h2>Spending by category</h2>
+      <span class="muted small">{{ month|month_label }}</span>
     </div>
-    {% for t in recent %}
-      <div class="tx">
-        <div class="tx-icon" style="background:{{ t.color }}22;color:{{ t.color }}">{{ t.category[0] }}</div>
-        <div class="tx-main">
-          <div class="t">{{ t.note or t.category }}</div>
-          <div class="muted small">{{ t.category }} · {{ t.tdate|nice_date }}</div>
-        </div>
-        <div class="tx-amt {{ 'pos' if t.kind == 'income' else 'neg' }}">{{ '+' if t.kind == 'income' else '−' }}{{ t.amount|inr }}</div>
+    {% for c in by_category %}
+      <div class="hbar">
+        <span>{{ icons.get(c.category, '•') }} {{ c.category }}</span>
+        <div class="track"><div class="fill" style="background:{{ c.color }};box-shadow:0 0 8px {{ c.color }}88" data-width="{{ (c.total / max_cat * 100)|round(1) }}"></div></div>
+        <span class="amt">{{ c.total|inr }}</span>
       </div>
     {% else %}
-      <p class="empty">No transactions yet.</p>
+      <p class="empty">No expenses recorded this month.</p>
     {% endfor %}
-  </div>
+  </section>
 </div>
 {% endblock %}

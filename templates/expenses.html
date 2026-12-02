@@ -46,7 +46,7 @@
         {% for r in rows %}
         <tr>
           <td>{{ r.expense_date|nice_date }}</td>
-          <td><span class="badge"><span class="dot" style="background:{{ r.category_color }}"></span>{{ r.category }}</span></td>
+          <td><span class="badge" style="--c:{{ r.category_color }}"><span class="dot" style="background:{{ r.category_color }}"></span>{{ r.category }}</span></td>
           <td>{{ r.description or '—' }}</td>
           <td class="muted">{{ r.payment_method }}</td>
           <td class="num neg">{{ r.amount|inr }}</td>

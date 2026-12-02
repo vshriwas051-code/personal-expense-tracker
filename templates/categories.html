@@ -8,7 +8,7 @@
       <tbody>
         {% for c in cats %}
         <tr>
-          <td><span class="badge"><span class="dot" style="background:{{ c.color }}"></span>{{ c.name }}</span></td>
+          <td><span class="badge" style="--c:{{ c.color }}"><span class="dot" style="background:{{ c.color }}"></span>{{ c.name }}</span></td>
           <td class="num muted">{{ c.tx_count }}</td>
           <td class="actions">
             <form class="inline-form" method="post" action="{{ url_for('delete_category', category_id=c.category_id) }}"
@@ -27,7 +27,7 @@
 
 <div class="page-head animate">
   <div>
-    <h1>Categories &amp; Budgets</h1>
+    <h1>Budgets &amp; Categories</h1>
     <p class="muted">Organise your transactions and set monthly spending limits.</p>
   </div>
 </div>
@@ -57,7 +57,7 @@
     </form>
   </div>
 
-  <div class="card static animate delay-2">
+  <div class="card static animate delay-2" id="set-budget">
     <h2>Set monthly budget</h2>
     <p class="muted small">Saving again for the same category updates the limit (SQL UPSERT).</p>
     <form method="post" action="{{ url_for('set_budget') }}">
@@ -90,7 +90,7 @@
         {% for b in budgets %}
         {% set pct = b.percent_used %}
         <tr>
-          <td><span class="badge"><span class="dot" style="background:{{ b.category_color }}"></span>{{ b.category }}</span></td>
+          <td><span class="badge" style="--c:{{ b.category_color }}"><span class="dot" style="background:{{ b.category_color }}"></span>{{ b.category }}</span></td>
           <td class="num">{{ b.monthly_limit|inr }}</td>
           <td class="num">{{ b.spent|inr }}</td>
           <td class="num {{ 'neg' if b.remaining < 0 else 'pos' }}">{{ b.remaining|inr }}</td>

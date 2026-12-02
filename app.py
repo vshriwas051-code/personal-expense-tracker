@@ -1,10 +1,11 @@
 """Personal Expense Tracker — Flask application (raw SQL, SQLite)."""
+import calendar
 import csv
 import io
 import os
 import re
 import sqlite3
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 from flask import (Flask, Response, flash, redirect, render_template, request,
@@ -72,8 +73,17 @@ def nice_date(d):
 
 @app.context_processor
 def inject_globals():
-    return {"current_user_name": session.get("user_name"),
-            "today": date.today().isoformat()}
+    ctx = {"current_user_name": session.get("user_name"), "current_user_email": None,
+           "budget_alerts": [], "today": date.today().isoformat()}
+    if "user_id" in session:
+        user = query("SELECT name, email FROM users WHERE user_id = ?", (session["user_id"],), one=True)
+        if user:
+            ctx["current_user_name"], ctx["current_user_email"] = user["name"], user["email"]
+            # Budgets at 75%+ this month feed the bell icon in the top bar
+            ctx["budget_alerts"] = query("""SELECT category, percent_used FROM v_budget_status
+                                            WHERE user_id = ? AND percent_used >= 75
+                                            ORDER BY percent_used DESC""", (session["user_id"],))
+    return ctx
 
 
 def current_month():
@@ -102,6 +112,11 @@ def login_required(view):
         if "user_id" not in session:
             flash("Please log in to continue.", "error")
             return redirect(url_for("login", next=request.path))
+        if not query("SELECT 1 FROM users WHERE user_id = ?", (session["user_id"],), one=True):
+            # e.g. the demo user was re-created by seed.py while this session was open
+            session.clear()
+            flash("Your session has expired. Please log in again.", "error")
+            return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
 
@@ -183,6 +198,7 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
+    today = date.today()
     month = current_month()
     totals = query("""
         SELECT COALESCE(total_income, 0) AS income, COALESCE(total_expense, 0) AS expense
@@ -190,8 +206,18 @@ def dashboard():
     income = totals["income"] if totals else 0
     expense = totals["expense"] if totals else 0
 
+    # Budgets: per-category rows + overall totals for the donut
     budgets = query("""SELECT * FROM v_budget_status WHERE user_id = ?
                        ORDER BY percent_used DESC""", (uid(),))
+    budget_total = sum(b["monthly_limit"] for b in budgets)
+    budget_used = sum(b["spent"] for b in budgets)
+    donut = {
+        "total": budget_total,
+        "used": budget_used,
+        "remaining": max(budget_total - budget_used, 0),
+        "over": max(budget_used - budget_total, 0),
+        "pct": round(budget_used * 100 / budget_total, 1) if budget_total else 0,
+    }
 
     by_category = query("""
         SELECT category, category_color AS color, SUM(amount) AS total
@@ -200,15 +226,17 @@ def dashboard():
         GROUP BY category_id ORDER BY total DESC""", (uid(), month))
     max_cat = max([r["total"] for r in by_category], default=0)
 
-    months = last_n_months(6)
-    rows = query("""SELECT month, total_income, total_expense FROM v_monthly_summary
-                    WHERE user_id = ? AND month >= ?""", (uid(), months[0]))
-    lookup = {r["month"]: r for r in rows}
-    trend = [{"month": m,
-              "income": lookup[m]["total_income"] if m in lookup else 0,
-              "expense": lookup[m]["total_expense"] if m in lookup else 0}
-             for m in months]
-    max_trend = max([max(t["income"], t["expense"]) for t in trend], default=0)
+    # Calendar: days of the current month that have expenses
+    day_rows = query("""SELECT CAST(substr(expense_date, 9, 2) AS INTEGER) AS day,
+                               SUM(amount) AS total, COUNT(*) AS n
+                        FROM expenses WHERE user_id = ? AND substr(expense_date, 1, 7) = ?
+                        GROUP BY expense_date""", (uid(), month))
+    calendar_data = {
+        "label": month_label(month),
+        "weeks": calendar.Calendar(firstweekday=0).monthdayscalendar(today.year, today.month),
+        "days": {r["day"]: r for r in day_rows},
+        "today": today.day,
+    }
 
     recent = query("""
         SELECT 'expense' AS kind, expense_date AS tdate, category, category_color AS color,
@@ -221,9 +249,45 @@ def dashboard():
         ORDER BY tdate DESC, created_at DESC LIMIT 5""", (uid(), uid()))
 
     return render_template("dashboard.html", month=month, income=income, expense=expense,
-                           balance=income - expense, budgets=budgets,
+                           balance=income - expense, budgets=budgets, donut=donut,
                            by_category=by_category, max_cat=max_cat,
-                           trend=trend, max_trend=max_trend, recent=recent)
+                           cal=calendar_data, recent=recent, chart=trend_series(today))
+
+
+def trend_series(today):
+    """Income/expense series for the dashboard line chart: W (8 weeks), M (6 months), Y (12 months)."""
+    series = {}
+
+    # Monthly buckets come straight from the v_monthly_summary view
+    months12 = last_n_months(12)
+    rows = query("""SELECT month, total_income, total_expense FROM v_monthly_summary
+                    WHERE user_id = ? AND month >= ?""", (uid(), months12[0]))
+    lookup = {r["month"]: r for r in rows}
+    for key, n in (("M", 6), ("Y", 12)):
+        months = months12[-n:]
+        series[key] = {
+            "title": f"Last {n} months spending",
+            "labels": [month_label(m) for m in months],
+            "expense": [lookup[m]["total_expense"] if m in lookup else 0 for m in months],
+            "income": [lookup[m]["total_income"] if m in lookup else 0 for m in months],
+        }
+
+    # Weekly buckets: last 8 weeks ending today, from daily totals
+    start = today - timedelta(days=55)
+    exp_days = {r["d"]: r["t"] for r in query(
+        """SELECT expense_date AS d, SUM(amount) AS t FROM expenses
+           WHERE user_id = ? AND expense_date >= ? GROUP BY expense_date""", (uid(), start.isoformat()))}
+    inc_days = {r["d"]: r["t"] for r in query(
+        """SELECT income_date AS d, SUM(amount) AS t FROM incomes
+           WHERE user_id = ? AND income_date >= ? GROUP BY income_date""", (uid(), start.isoformat()))}
+    labels, exp, inc = [], [], []
+    for w in range(8):
+        days = [(start + timedelta(days=w * 7 + i)).isoformat() for i in range(7)]
+        labels.append((start + timedelta(days=w * 7)).strftime("%d %b"))
+        exp.append(round(sum(exp_days.get(d, 0) for d in days), 2))
+        inc.append(round(sum(inc_days.get(d, 0) for d in days), 2))
+    series["W"] = {"title": "Last 8 weeks spending", "labels": labels, "expense": exp, "income": inc}
+    return series
 
 
 # ---------------------------------------------------------------------------
