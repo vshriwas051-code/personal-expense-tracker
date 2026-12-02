@@ -1,0 +1,21 @@
+# Database
+expense_tracker.db
+*.db
+*.sqlite3
+
+# Python
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Env / editor
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
