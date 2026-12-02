@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set editing = expense is not none %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} expense{% endblock %}
+{% block content %}
+{% macro val(field, col) -%}
+  {%- if form.get(field) is not none -%}{{ form.get(field) }}
+  {%- elif editing -%}{{ expense[col] if expense[col] is not none else '' }}
+  {%- endif -%}
+{%- endmacro %}
+{% set sel_cat = val('category_id', 'category_id') %}
+{% set sel_method = val('method_id', 'method_id') %}
+
+<div class="page-head animate">
+  <div>
+    <h1>{{ 'Edit expense' if editing else 'Add expense' }}</h1>
+    <p class="muted">{{ 'Update the details below.' if editing else 'Record a new expense.' }}</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('expenses') }}">← Back</a>
+</div>
+
+<div class="card static animate delay-1" style="max-width:720px">
+  <form method="post">
+    <div class="form-grid">
+      <div class="form-row">
+        <label for="amount">Amount (₹)</label>
+        <input id="amount" name="amount" type="number" step="0.01" min="0.01" required autofocus
+               value="{{ val('amount', 'amount') }}" placeholder="0.00">
+      </div>
+      <div class="form-row">
+        <label for="date">Date</label>
+        <input id="date" name="date" type="date" required value="{{ val('date', 'expense_date') or today }}">
+      </div>
+      <div class="form-row">
+        <label for="category_id">Category</label>
+        <select id="category_id" name="category_id" required>
+          <option value="">Choose…</option>
+          {% for c in categories %}
+            <option value="{{ c.category_id }}" {{ 'selected' if sel_cat == c.category_id|string }}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="method_id">Payment method</label>
+        <select id="method_id" name="method_id" required>
+          {% for m in methods %}
+            <option value="{{ m.method_id }}" {{ 'selected' if sel_method == m.method_id|string }}>{{ m.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <label for="description">Description</label>
+      <input id="description" name="description" maxlength="200" placeholder="e.g. Lunch at canteen"
+             value="{{ val('description', 'description') }}">
+    </div>
+    <button class="btn" type="submit">{{ 'Save changes' if editing else 'Add expense' }}</button>
+  </form>
+</div>
+{% endblock %}

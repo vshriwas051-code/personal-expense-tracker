@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+<div class="page-head animate">
+  <div>
+    <h1>Expenses</h1>
+    <p class="muted">{{ rows|length }} record{{ '' if rows|length == 1 else 's' }} · total <b>{{ total|inr }}</b></p>
+  </div>
+  <a class="btn" href="{{ url_for('add_expense') }}">+ Add expense</a>
+</div>
+
+<div class="card static mb animate delay-1">
+  <form method="get" class="filters">
+    <div>
+      <label for="month">Month</label>
+      <input id="month" type="month" name="month" value="{{ f.month }}">
+    </div>
+    <div>
+      <label for="category_id">Category</label>
+      <select id="category_id" name="category_id">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c.category_id }}" {{ 'selected' if f.category_id == c.category_id|string }}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex:2">
+      <label for="q">Search</label>
+      <input id="q" name="q" placeholder="Description, category or payment method…" value="{{ f.q }}">
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">Filter</button>
+      <a class="btn secondary" href="{{ url_for('expenses') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card static animate delay-2">
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Category</th><th>Description</th><th>Payment</th><th class="num">Amount</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.expense_date|nice_date }}</td>
+          <td><span class="badge"><span class="dot" style="background:{{ r.category_color }}"></span>{{ r.category }}</span></td>
+          <td>{{ r.description or '—' }}</td>
+          <td class="muted">{{ r.payment_method }}</td>
+          <td class="num neg">{{ r.amount|inr }}</td>
+          <td class="actions">
+            <a class="btn secondary sm" href="{{ url_for('edit_expense', expense_id=r.expense_id) }}">Edit</a>
+            <form class="inline-form" method="post" action="{{ url_for('delete_expense', expense_id=r.expense_id) }}"
+                  data-confirm="Delete this expense of {{ r.amount|inr }}?">
+              <button class="btn danger sm" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4">Total</td><td class="num">{{ total|inr }}</td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No expenses match these filters.</p>
+  {% endif %}
+</div>
+{% endblock %}
