@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div class="card static auth-card animate">
+    <div class="brand"><div class="brand-logo">₹</div> Expense Tracker</div>
+    <p class="sub">Create your free account</p>
+    <form method="post">
+      <div class="form-row">
+        <label for="name">Full name</label>
+        <input id="name" name="name" required autofocus maxlength="60" value="{{ request.form.name or '' }}">
+      </div>
+      <div class="form-row">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required value="{{ request.form.email or '' }}">
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" minlength="6" required>
+        </div>
+        <div class="form-row">
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" minlength="6" required>
+        </div>
+      </div>
+      <button class="btn block" type="submit">Create account</button>
+    </form>
+    <p class="auth-foot">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}

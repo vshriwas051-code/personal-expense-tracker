@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div class="card static auth-card animate">
+    <div class="brand"><div class="brand-logo">₹</div> Expense Tracker</div>
+    <p class="sub">Log in to track your spending</p>
+    <form method="post">
+      <div class="form-row">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required autofocus value="{{ request.form.email or '' }}">
+      </div>
+      <div class="form-row">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required>
+      </div>
+      <button class="btn block" type="submit">Log in</button>
+    </form>
+    <div class="demo-hint">Demo account: <b>demo@example.com</b> / <b>demo123</b><br>(run <code>python seed.py</code> first)</div>
+    <p class="auth-foot">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+  </div>
+</div>
+{% endblock %}

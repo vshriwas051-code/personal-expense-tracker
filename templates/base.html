@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Expense Tracker{% endblock %} · Expense Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash {{ category if category in ('success', 'error') else 'success' }}">
+            <span>{{ '✓' if category == 'success' else '⚠' }}</span>
+            <span>{{ message }}</span>
+            <button class="close" type="button" aria-label="Close">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if current_user_name %}
+    {% set ep = request.endpoint or '' %}
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand"><div class="brand-logo">₹</div> Expense Tracker</div>
+        <nav class="nav">
+          <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}"><span class="ico">📊</span> Dashboard</a>
+          <a href="{{ url_for('expenses') }}" class="{{ 'active' if 'expense' in ep }}"><span class="ico">💸</span> Expenses</a>
+          <a href="{{ url_for('income') }}" class="{{ 'active' if 'income' in ep }}"><span class="ico">💰</span> Income</a>
+          <a href="{{ url_for('categories') }}" class="{{ 'active' if 'categor' in ep or 'budget' in ep }}"><span class="ico">🏷️</span> Categories &amp; Budgets</a>
+          <a href="{{ url_for('reports') }}" class="{{ 'active' if 'report' in ep or ep == 'export_csv' }}"><span class="ico">📈</span> Reports</a>
+          <a href="{{ url_for('database') }}" class="{{ 'active' if 'database' in ep }}"><span class="ico">🗄️</span> Database Explorer</a>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="user-chip">
+            <div class="avatar">{{ current_user_name[0]|upper }}</div>
+            <div><div>{{ current_user_name }}</div><div class="muted small">Logged in</div></div>
+          </div>
+          <a class="btn secondary block sm" href="{{ url_for('logout') }}">Log out</a>
+        </div>
+      </aside>
+      <main class="main">
+        <button class="btn secondary sm menu-toggle mb" type="button">☰ Menu</button>
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  {% else %}
+    {% block auth %}{% endblock %}
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
