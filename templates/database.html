@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Database Explorer{% endblock %}
+{% block content %}
+<div class="page-head animate">
+  <div>
+    <h1>Database Explorer</h1>
+    <p class="muted">Live view of <code>expense_tracker.db</code> — tables, views, a read-only SQL console and the full schema.</p>
+  </div>
+</div>
+
+<div class="card static mb animate delay-1">
+  <h2>Tables &amp; views</h2>
+  <p class="muted small">Click any object to see its columns, foreign keys and rows.</p>
+  <div class="obj-list">
+    {% for o in objects %}
+      <a class="obj" href="{{ url_for('database_table', name=o.name) }}">
+        <span><span class="pill {{ o.type }}">{{ o.type|upper }}</span> {{ o.name }}</span>
+        <span class="count">{{ o.count }}</span>
+      </a>
+    {% endfor %}
+  </div>
+  {% if others %}
+  <h3 style="margin-top:1.3rem">Indexes &amp; triggers</h3>
+  <div class="obj-list">
+    {% for o in others %}
+      <div class="obj"><span><span class="pill {{ o.type }}">{{ o.type|upper }}</span> {{ o.name }}</span><span class="muted small">on {{ o.tbl_name }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="card static mb animate delay-2" id="console">
+  <h2>SQL console <span class="pill index">READ-ONLY</span></h2>
+  <p class="muted small">Only <code>SELECT</code>, <code>WITH</code> and <code>PRAGMA</code> are allowed. Press <b>Ctrl+Enter</b> to run. Try an example:</p>
+  <div class="examples">
+    {% for label, q in examples %}
+      <button type="button" class="example" data-sql="{{ q }}">{{ label }}</button>
+    {% endfor %}
+  </div>
+  <form method="post" action="{{ url_for('database') }}#console">
+    <textarea id="sql" name="sql" class="sql" spellcheck="false" placeholder="SELECT * FROM v_expense_details LIMIT 10;">{{ sql }}</textarea>
+    <div style="margin-top:.8rem"><button class="btn" type="submit">▶ Run query</button></div>
+  </form>
+
+  {% if error %}
+    <div class="error-box">⚠ {{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+    <p class="result-meta muted small">{{ result.rows|length }} row{{ '' if result.rows|length == 1 else 's' }} returned{% if result.rows|length == 1000 %} (limited to 1000){% endif %}.</p>
+    {% if result.columns %}
+    <div class="table-wrap scroll-y">
+      <table>
+        <thead><tr>{% for c in result.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in result.rows %}
+            <tr>{% for v in row %}{% if v is none %}<td class="null">NULL</td>{% else %}<td>{{ v }}</td>{% endif %}{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="card static animate delay-3">
+  <h2>schema.sql</h2>
+  <pre class="code">{{ schema }}</pre>
+</div>
+{% endblock %}

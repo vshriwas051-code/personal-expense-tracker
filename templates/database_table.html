@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.name }} · Database{% endblock %}
+{% block content %}
+<div class="page-head animate">
+  <div>
+    <h1><span class="pill {{ obj.type }}">{{ obj.type|upper }}</span> {{ obj.name }}</h1>
+    <p class="muted">{{ obj.count }} row{{ '' if obj.count == 1 else 's' }}</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('database') }}">← All tables</a>
+</div>
+
+<div class="card static mb animate delay-1">
+  <div class="obj-list">
+    {% for o in objects %}
+      <a class="obj {{ 'active' if o.name == obj.name }}" href="{{ url_for('database_table', name=o.name) }}">
+        <span><span class="pill {{ o.type }}">{{ o.type[0]|upper }}</span> {{ o.name }}</span>
+        <span class="count">{{ o.count }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2 mb">
+  <div class="card static animate delay-2">
+    <h2>Columns <span class="muted small">PRAGMA table_info</span></h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Type</th><th>Not null</th><th>Default</th><th>PK</th></tr></thead>
+        <tbody>
+          {% for c in columns %}
+          <tr>
+            <td class="muted">{{ c.cid }}</td>
+            <td><b>{{ c.name }}</b></td>
+            <td><code>{{ c.type or '—' }}</code></td>
+            <td>{{ '✓' if c.notnull else '' }}</td>
+            <td class="muted"><code>{{ c.dflt_value if c.dflt_value is not none else '' }}</code></td>
+            <td>{{ '🔑' if c.pk else '' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card static animate delay-3">
+    <h2>Foreign keys <span class="muted small">PRAGMA foreign_key_list</span></h2>
+    {% if fks %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Column</th><th>References</th><th>On delete</th><th>On update</th></tr></thead>
+        <tbody>
+          {% for fk in fks %}
+          <tr>
+            <td><b>{{ fk['from'] }}</b></td>
+            <td><a href="{{ url_for('database_table', name=fk.table) }}">{{ fk.table }}</a>({{ fk['to'] }})</td>
+            <td><code>{{ fk.on_delete }}</code></td>
+            <td class="muted"><code>{{ fk.on_update }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="empty">No foreign keys.</p>
+    {% endif %}
+    {% if indexes %}
+      <h3 style="margin-top:1rem">Indexes</h3>
+      {% for i in indexes %}
+        <div class="small"><span class="pill index">{{ 'UNIQUE' if i.unique else 'INDEX' }}</span> {{ i.name }} <span class="muted">({{ i.origin }})</span></div>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="card static mb animate delay-4">
+  <h2>Definition</h2>
+  <pre class="code">{{ ddl }}</pre>
+</div>
+
+<div class="card static animate delay-5">
+  <h2>Rows {% if rows|length == 1000 %}<span class="muted small">(first 1000)</span>{% endif %}</h2>
+  {% if rows %}
+  <div class="table-wrap scroll-y">
+    <table>
+      <thead><tr>{% for c in col_names %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>{% for v in row %}{% if v is none %}<td class="null">NULL</td>{% else %}<td>{{ v }}</td>{% endif %}{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">This {{ obj.type }} has no rows.</p>
+  {% endif %}
+</div>
+{% endblock %}
