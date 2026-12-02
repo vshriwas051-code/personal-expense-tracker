@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Categories & Budgets{% endblock %}
+{% block content %}
+{% macro cat_table(cats) %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th class="num">Transactions</th><th></th></tr></thead>
+      <tbody>
+        {% for c in cats %}
+        <tr>
+          <td><span class="badge"><span class="dot" style="background:{{ c.color }}"></span>{{ c.name }}</span></td>
+          <td class="num muted">{{ c.tx_count }}</td>
+          <td class="actions">
+            <form class="inline-form" method="post" action="{{ url_for('delete_category', category_id=c.category_id) }}"
+                  data-confirm="Delete category '{{ c.name }}'?">
+              <button class="btn-link danger small" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No categories.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+<div class="page-head animate">
+  <div>
+    <h1>Categories &amp; Budgets</h1>
+    <p class="muted">Organise your transactions and set monthly spending limits.</p>
+  </div>
+</div>
+
+<div class="grid grid-2 mb">
+  <div class="card static animate delay-1">
+    <h2>Add category</h2>
+    <form method="post" action="{{ url_for('add_category') }}">
+      <div class="form-row">
+        <label for="name">Name</label>
+        <input id="name" name="name" maxlength="40" required placeholder="e.g. Hostel Mess">
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="type">Type</label>
+          <select id="type" name="type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="color">Colour</label>
+          <input id="color" name="color" type="color" value="#4f8cff">
+        </div>
+      </div>
+      <button class="btn" type="submit">Add category</button>
+    </form>
+  </div>
+
+  <div class="card static animate delay-2">
+    <h2>Set monthly budget</h2>
+    <p class="muted small">Saving again for the same category updates the limit (SQL UPSERT).</p>
+    <form method="post" action="{{ url_for('set_budget') }}">
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="b_category">Expense category</label>
+          <select id="b_category" name="category_id" required>
+            {% for c in expense_cats %}
+              <option value="{{ c.category_id }}">{{ c.name }}{% if c.monthly_limit %} (now {{ c.monthly_limit|inr }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="monthly_limit">Monthly limit (₹)</label>
+          <input id="monthly_limit" name="monthly_limit" type="number" step="0.01" min="0.01" required placeholder="e.g. 3000">
+        </div>
+      </div>
+      <button class="btn" type="submit">Save budget</button>
+    </form>
+  </div>
+</div>
+
+<div class="card static mb animate delay-3">
+  <h2>Budget status — this month</h2>
+  {% if budgets %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Category</th><th class="num">Limit</th><th class="num">Spent</th><th class="num">Remaining</th><th style="width:28%">Used</th><th></th></tr></thead>
+      <tbody>
+        {% for b in budgets %}
+        {% set pct = b.percent_used %}
+        <tr>
+          <td><span class="badge"><span class="dot" style="background:{{ b.category_color }}"></span>{{ b.category }}</span></td>
+          <td class="num">{{ b.monthly_limit|inr }}</td>
+          <td class="num">{{ b.spent|inr }}</td>
+          <td class="num {{ 'neg' if b.remaining < 0 else 'pos' }}">{{ b.remaining|inr }}</td>
+          <td>
+            <div class="progress {{ 'green' if pct < 75 else ('amber' if pct < 100 else 'red') }}"><span data-width="{{ [pct, 100]|min }}"></span></div>
+            <span class="small muted">{{ pct }}%</span>
+          </td>
+          <td class="actions">
+            <form class="inline-form" method="post" action="{{ url_for('delete_budget', budget_id=b.budget_id) }}"
+                  data-confirm="Remove the budget for {{ b.category }}?">
+              <button class="btn-link danger small" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No budgets yet — set one above.</p>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card static animate delay-4">
+    <h2><span class="pill expense">EXPENSE</span> categories</h2>
+    {{ cat_table(expense_cats) }}
+  </div>
+  <div class="card static animate delay-5">
+    <h2><span class="pill income">INCOME</span> categories</h2>
+    {{ cat_table(income_cats) }}
+  </div>
+</div>
+<p class="muted small" style="margin-top:1rem">
+  ℹ Categories that still have transactions cannot be deleted — the database enforces this with
+  <code>FOREIGN KEY … ON DELETE RESTRICT</code>.
+</p>
+{% endblock %}
